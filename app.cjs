@@ -16,13 +16,28 @@ app.get('/', (req, res) => {
 io.on('connection', (socket) => {
     console.log('A user connected.');
 
+    socket.username = 'Anon';
     socket.on('chat message',(msg) => {
         console.log('Message received:', msg);
-        io.emit('chat message',msg);
+        io.emit('chat message', {
+            username: socket.username,
+            message: msg,
+            timestamp: new Date().toISOString()
+        });
     });
+
+    socket.on('set username', (username) => {
+        const oldUsername = socket.username;
+        socket.username = username || 'Anon';
+        io.emit('user joined', {
+            oldUsername: oldUsername,
+            newUsername: socket.username,
+        })
+    })
 
     socket.on("disconnect", () => {
         console.log('A user disconnected.');
+        io.emit('user left', { username : socket.username});
     });
 });
 

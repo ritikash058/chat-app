@@ -45,10 +45,19 @@
     button:hover {
       background: #45a049;
     }
+    .system-message {
+        color: #666;
+        font-style: italic;
+        font-size: 0.9em;
+    }
   </style>
 </head>
 <body>
   <h1>Simple Chat</h1>
+  <div id="username-container">
+    <input type="text" id="username-input" placeholder = 'John Doe' />
+    <button id='set-username'>Set username</button>
+  </div>
   <ul id="messages"></ul>
   <form id="form" action="#">
     <input id="input" autocomplete="off" placeholder="Type your message..." />
@@ -61,6 +70,20 @@
     const form = document.getElementById('form');
     const input = document.getElementById('input');
     const messages = document.getElementById('messages');
+
+    // Add username handling
+    const usernameInput = document.getElementById('username-input');
+    const setUsernameBtn = document.getElementById('set-username');
+    let currentUsername = 'Anonymous';
+
+    setUsernameBtn.addEventListener('click', () => {
+        const newUsername = usernameInput.value.trim();
+        if (newUsername) {
+            socket.emit('set username', newUsername);
+            currentUsername = newUsername;
+            usernameInput.value = '';
+        }
+    });
 
     // Handle form submission
     form.addEventListener('submit', (e) => {
@@ -75,13 +98,35 @@
         });
 
         // Listen for incoming messages
-        socket.on('chat message', (msg) => {
+        socket.on('chat message', (data) => {
             const item = document.createElement('li');
-            item.textContent = msg;
+            item.innerHTML = `<strong>${data.username}:</strong> ${data.message}`;
             messages.appendChild(item);
             // Scroll to the bottom
             messages.scrollTop = messages.scrollHeight;
         });
+
+        socket.on('user joined', (data) => {
+            const item = document.createElement('li');
+            item.className = 'system-message';
+            if (data.oldUsername === 'Anonymous') {
+                item.textContent = `${data.newUsername} has joined the chat`;
+            } else {
+                item.textContent = `${data.oldUsername} is now known as ${data.newUsername}`;
+            }
+            messages.appendChild(item);
+            messages.scrollTop = messages.scrollHeight;
+        })
+
+        socket.on('user left', (data) => {
+            const item = document.createElement('li');
+            item.className = 'system-message';
+            item.textContent = `${data.username} has left the chat.`;
+            messages.appendChild(item);
+            messages.scrollTop = messages.scrollHeight;
+        })
+
+
     </script>
 </body>
 </html>
